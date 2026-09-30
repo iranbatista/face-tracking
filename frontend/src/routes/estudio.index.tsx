@@ -3,7 +3,7 @@ import { useState } from "react";
 import { eventsQuery, useEvents } from "@/api/queries";
 import { Icon } from "@/components/Icon";
 import { Prints } from "@/components/Illustration";
-import { RouteError, RoutePending } from "@/components/RouteStates";
+import { emptyState, RouteError, RoutePending } from "@/components/RouteStates";
 import { Button } from "@/components/ui/button";
 import { EventDialog } from "@/features/studio/EventDialog";
 import { EventRows } from "@/features/studio/EventRows";
@@ -40,7 +40,7 @@ function Studio() {
       {events.length > 0 ? (
         <EventRows />
       ) : (
-        <div className="flex max-w-[52ch] flex-col items-start gap-4 py-12 text-chumbo">
+        <div className={emptyState}>
           <Prints />
           <p>Crie um evento para enviar as fotos e gerar o link da galeria para os participantes.</p>
           <Button variant="primary" onClick={() => setCreating(true)}>

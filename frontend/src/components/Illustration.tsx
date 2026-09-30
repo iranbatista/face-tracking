@@ -27,25 +27,69 @@ export function Prints({ className }: { className?: string }) {
   );
 }
 
-const PERF_X = [20, 36, 52, 68, 84, 100, 116, 132];
+const PORTRAIT = "M3.5 17c.8-3 2.3-4.5 4.5-4.5s3.7 1.5 4.5 4.5";
 
-/** Tira de contato com um quadro em foco. */
-export function ContactStrip({ className }: { className?: string }) {
+/** Retrato miniatura 16×20 na posição (x, y). */
+function Portrait({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width="16" height="20" />
+      <circle cx="8" cy="8" r="3" />
+      <path d={PORTRAIT} />
+    </g>
+  );
+}
+
+const BELOW: [number, number][] = [
+  [20, 62],
+  [38, 62],
+  [38, 40],
+  [56, 62],
+  [74, 62],
+];
+const ABOVE: [number, number][] = [
+  [104, 62],
+  [126, 62],
+];
+const TICKS = Array.from({ length: 17 }, (_, i) => `M${16 + i * 8} 88v${i % 2 ? 2.5 : 4}`).join("");
+
+/** Régua de semelhança: retratos abaixo do corte apagados, acima em destaque, o melhor em foco. */
+export function CutLine({ className }: { className?: string }) {
   return (
     <svg className={cn("illus", className)} viewBox="0 0 160 120" aria-hidden="true">
-      <g fill="none" stroke="var(--color-grafite)" strokeWidth="1.3" strokeLinejoin="round">
-        <rect x="14" y="38" width="132" height="44" fill="var(--color-papel)" />
-        <rect x="22" y="46" width="30" height="28" fill="var(--color-passe)" stroke="none" />
-        <rect x="65" y="46" width="30" height="28" fill="var(--color-passe)" stroke="none" />
-        <rect x="108" y="46" width="30" height="28" fill="var(--color-passe)" stroke="none" />
+      <path
+        d={`M16 88h128${TICKS}`}
+        fill="none"
+        stroke="var(--color-grafite)"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      <g
+        fill="var(--color-passe)"
+        stroke="var(--color-chumbo)"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+        opacity=".55"
+      >
+        {BELOW.map(([x, y]) => (
+          <Portrait key={`${x}-${y}`} x={x} y={y} />
+        ))}
       </g>
-      <g fill="var(--color-grafite)">
-        {[40.5, 77].flatMap((y) =>
-          PERF_X.map((x) => <rect key={`${x}-${y}`} x={x} y={y} width="4" height="2.5" />),
-        )}
+      <g fill="var(--color-papel)" stroke="var(--color-grafite)" strokeWidth="1.3" strokeLinejoin="round">
+        {ABOVE.map(([x, y]) => (
+          <Portrait key={`${x}-${y}`} x={x} y={y} />
+        ))}
       </g>
       <path
-        d="M72 55v-5h5M83 50h5v5M88 65v5h-5M77 70h-5v-5"
+        d="M98 32v62"
+        stroke="var(--color-viridian)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeDasharray="3 3.5"
+      />
+      <path d="M94.5 26h7l-3.5 5z" fill="var(--color-viridian)" />
+      <path
+        d="M123.5 63.5v-4h4M140.5 59.5h4v4M144.5 80.5v4h-4M127.5 84.5h-4v-4"
         fill="none"
         stroke="var(--color-viridian)"
         strokeWidth="1.6"
