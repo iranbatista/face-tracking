@@ -13,7 +13,7 @@ from foco.core.storage import Storage, get_storage
 from foco.modules.events import service as events
 from foco.modules.photos import service
 from foco.modules.photos.keys import thumb_key
-from foco.modules.photos.schemas import SheetPhoto, StatsOut, UploadResult
+from foco.modules.photos.schemas import PhotoDeleteOut, SheetPhoto, StatsOut, UploadResult
 
 router = APIRouter(prefix="/api", tags=["photos"])
 
@@ -56,6 +56,11 @@ def list_photos(
 ) -> list[SheetPhoto]:
     events.get_or_404(session, event_id)
     return service.list_photos(session, event_id, limit)
+
+
+@router.delete("/photos/{photo_id}")
+def delete_photo(photo_id: BigId, session: Session = Depends(get_session)) -> PhotoDeleteOut:
+    return PhotoDeleteOut(**service.delete_photo(session, photo_id))
 
 
 @router.get("/photos/{photo_id}/thumb", response_class=FileResponse)

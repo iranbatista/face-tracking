@@ -34,6 +34,11 @@ class UploadResult(BaseModel):
     duplicate: bool | None = None
 
 
+class PhotoDeleteOut(BaseModel):
+    deleted: int
+    event_id: int
+
+
 class StatsOut(BaseModel):
     events: int
     photos: int

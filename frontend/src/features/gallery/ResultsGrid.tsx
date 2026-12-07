@@ -51,7 +51,7 @@ export function ResultsGrid({ matches, onOpen }: { matches: FaceHit[]; onOpen: (
       className={matches.length ? "flex items-start gap-[6px] mobile:gap-1" : undefined}
     >
       {!matches.length && (
-        <p className="max-w-[52ch] py-8 text-chumbo">
+        <p className="mx-auto max-w-[52ch] py-8 text-center text-chumbo">
           Nenhuma foto passou do nível de precisão atual. Mova a precisão para "mais fotos" ou tente uma
           selfie de frente, com boa luz.
         </p>

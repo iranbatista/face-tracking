@@ -47,6 +47,12 @@ def delete_event_files(event_id: int, keys: list[str], shas: list[str]) -> None:
         indexing.delete_event_files(session, _storage(), event_id, keys, shas)
 
 
+@app.task(name="delete_photo_files")
+def delete_photo_files(key: str, sha: str) -> None:
+    with get_sessionmaker()() as session:
+        indexing.delete_photo_files(session, _storage(), key, sha)
+
+
 @app.periodic(cron="*/5 * * * *")
 @app.task(name="requeue_stuck", queueing_lock="requeue_stuck")
 def requeue_stuck(timestamp: int) -> None:

@@ -103,6 +103,20 @@ export function useDeleteEvent() {
   });
 }
 
+/** Apaga uma foto do evento. A folha de contato perde a miniatura na hora; contagens e capa
+ *  vêm do servidor de novo. */
+export function useDeletePhoto(eventId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      unwrap(api.DELETE("/api/photos/{photo_id}", { params: { path: { photo_id: id } } })),
+    onSuccess: (_r, id) => {
+      qc.setQueryData(photosQuery(eventId).queryKey, (old) => old?.filter((p) => p.id !== id));
+      invalidateEvent(qc, eventId);
+    },
+  });
+}
+
 export const useAdminSession = () =>
   useQuery({
     queryKey: qk.adminSession,

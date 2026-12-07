@@ -163,3 +163,122 @@ test.each([
   await waitFor(() => expect(screen.queryByText("69% de semelhança")).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole("button", { name: "Abrir praia.jpg" })).toHaveFocus());
 });
+
+// ---- navegação entre fotos ----
+const trio = {
+  ...result,
+  total_photos: 3,
+  matches: [
+    hit,
+    { ...hit, face_id: 12, photo_id: 8, score: 0.6, filename: "duna.jpg" },
+    { ...hit, face_id: 13, photo_id: 9, score: 0.5, filename: "farol.jpg" },
+  ],
+};
+const prevBtn = () => screen.getByRole("button", { name: "Foto anterior" });
+const nextBtn = () => screen.getByRole("button", { name: "Próxima foto" });
+
+test("uma foto só: sem setas", async () => {
+  await open();
+  expect(screen.queryByRole("button", { name: "Próxima foto" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Foto anterior" })).not.toBeInTheDocument();
+});
+
+test("→ e ← passam de foto e trocam o ?foto", async () => {
+  const { router } = await open(trio);
+  await userEvent.keyboard("{ArrowRight}");
+  expect(await screen.findByAltText("duna.jpg")).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ foto: 8 });
+  expect(screen.getByText("60% de semelhança")).toBeInTheDocument();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(await screen.findByAltText("farol.jpg")).toBeInTheDocument();
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(await screen.findByAltText("duna.jpg")).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ foto: 8 });
+});
+
+test("as setas param nas pontas", async () => {
+  const { router } = await open(trio);
+  expect(prevBtn()).toBeDisabled();
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(router.state.location.search).toEqual({ foto: 7 });
+  await userEvent.click(nextBtn());
+  await userEvent.click(nextBtn());
+  expect(await screen.findByAltText("farol.jpg")).toBeInTheDocument();
+  expect(nextBtn()).toBeDisabled();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(router.state.location.search).toEqual({ foto: 9 });
+});
+
+test("seta com modificador fica para o navegador", async () => {
+  const { router } = await open(trio);
+  await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+  expect(router.state.location.search).toEqual({ foto: 7 });
+});
+
+test("passar de foto não empilha histórico: voltar fecha", async () => {
+  const { router } = await open(trio);
+  await userEvent.click(nextBtn());
+  await userEvent.click(nextBtn());
+  await screen.findByAltText("farol.jpg");
+  act(() => router.history.back());
+  await waitFor(() => expect(screen.queryByAltText("farol.jpg")).not.toBeInTheDocument(), { timeout: 3000 });
+  expect(router.state.location.search).toEqual({});
+  expect(router.state.location.pathname).toBe("/galeria/4");
+});
+
+test("Onde estou? desliga ao passar de foto", async () => {
+  await open(trio);
+  const where = screen.getByRole("button", { name: "Onde estou?" });
+  await userEvent.click(where);
+  expect(where).toHaveAttribute("aria-pressed", "true");
+  await userEvent.keyboard("{ArrowRight}");
+  await screen.findByAltText("duna.jpg");
+  expect(screen.getByRole("button", { name: "Onde estou?" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("depois de navegar, fechar devolve o foco à foto que abriu", async () => {
+  await open(trio);
+  await userEvent.keyboard("{ArrowRight}");
+  await screen.findByAltText("duna.jpg");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByAltText("duna.jpg")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Abrir praia.jpg" })).toHaveFocus());
+});
+
+// ---- deslizar no celular ----
+const swipe = (dx: number, dy = 0, fingers = 1) => {
+  const stage = screen.getByTestId("lb-stage");
+  const start = { clientX: 200, clientY: 300 };
+  // o Radix (react-remove-scroll) também escuta e lê changedTouches no início
+  fireEvent.touchStart(stage, { touches: Array(fingers).fill(start), changedTouches: [start] });
+  fireEvent.touchEnd(stage, {
+    touches: [],
+    changedTouches: [{ clientX: start.clientX + dx, clientY: start.clientY + dy }],
+  });
+};
+
+test("deslizar para a esquerda vai para a próxima; para a direita, a anterior", async () => {
+  const { router } = await open(trio);
+  swipe(-120);
+  expect(await screen.findByAltText("duna.jpg")).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ foto: 8 });
+  swipe(120);
+  expect(await screen.findByAltText("praia.jpg")).toBeInTheDocument();
+});
+
+test("deslize curto, vertical ou com dois dedos não passa de foto", async () => {
+  const { router } = await open(trio);
+  swipe(-30); // curto
+  swipe(-80, 140); // mais vertical que horizontal (rolagem)
+  swipe(-120, 0, 2); // pinça
+  await new Promise((r) => setTimeout(r, 50));
+  expect(router.state.location.search).toEqual({ foto: 7 });
+  expect(screen.getByAltText("praia.jpg")).toBeInTheDocument();
+});
+
+test("deslizar na ponta não faz nada", async () => {
+  const { router } = await open(trio);
+  swipe(120); // já é a primeira
+  await new Promise((r) => setTimeout(r, 50));
+  expect(router.state.location.search).toEqual({ foto: 7 });
+});

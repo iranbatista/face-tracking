@@ -38,10 +38,11 @@ export function Viewfinder({
       data-mode={mode}
     >
       {mode === "empty" && (
-        <svg className="absolute inset-[14%] size-[72%]" viewBox="0 0 120 120" aria-hidden="true">
-          <g fill="none" stroke="var(--color-chumbo)" strokeWidth="1.4" strokeLinecap="round">
-            <ellipse cx="60" cy="52" rx="17" ry="21" />
-            <path d="M30 104c5-15 16-22 30-22s25 7 30 22" />
+        // busto de retrato 3x4: ombros saem pela base do visor
+        <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
+          <g fill="var(--color-linha)">
+            <circle cx="50" cy="44" r="16" />
+            <path d="M14 100c0-18 16-29 36-29s36 11 36 29z" />
           </g>
         </svg>
       )}

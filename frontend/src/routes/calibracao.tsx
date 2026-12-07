@@ -2,8 +2,8 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { eventsQuery, featuresQuery, useEvents, useFeatures } from "@/api/queries";
 import { Icon } from "@/components/Icon";
-import { ContactStrip } from "@/components/Illustration";
-import { RouteError, RoutePending } from "@/components/RouteStates";
+import { CutLine } from "@/components/Illustration";
+import { emptyState, RouteError, RoutePending } from "@/components/RouteStates";
 import { buttonVariants } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Lightbox } from "@/features/gallery/Lightbox";
@@ -126,13 +126,19 @@ function Lab() {
           </div>
         </div>
       ) : (
-        <div className="flex max-w-[52ch] flex-col items-start gap-4 py-12 text-chumbo">
-          <ContactStrip />
+        <div className={emptyState}>
+          <CutLine />
           <p>Faça uma busca na Galeria ou envie uma selfie aqui para ver onde fica a fronteira.</p>
         </div>
       )}
       {lightbox.match && (
-        <Lightbox key={lightbox.match.face_id} match={lightbox.match} onClose={lightbox.close} />
+        <Lightbox
+          match={lightbox.match}
+          prev={lightbox.prev}
+          next={lightbox.next}
+          onGo={lightbox.go}
+          onClose={lightbox.close}
+        />
       )}
     </section>
   );

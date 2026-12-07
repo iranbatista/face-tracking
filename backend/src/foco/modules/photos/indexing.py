@@ -123,3 +123,17 @@ def delete_event_files(
         storage.delete(thumb_key(sha))
         storage.delete(medium_key(sha))
     storage.delete_dir(f"photos/{event_id}")
+
+
+def delete_photo_files(session: Session, storage: Storage, key: str, sha: str) -> None:
+    """Apaga os arquivos de uma foto já excluída do banco.
+
+    Confere pelo USO, não pelo id: a mesma foto pode ter sido reenviada ao
+    evento enquanto isso (mesma chave do original), ou existir em outro evento
+    (mesma miniatura e versão média). Nesses casos o arquivo fica.
+    """
+    if session.scalar(select(Photo.id).where(Photo.storage_key == key).limit(1)) is None:
+        storage.delete(key)
+    if session.scalar(select(Photo.id).where(Photo.sha256 == sha).limit(1)) is None:
+        storage.delete(thumb_key(sha))
+        storage.delete(medium_key(sha))

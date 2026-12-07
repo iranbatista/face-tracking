@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { titles, useDocumentTitle } from "@/lib/title";
 
 /** Estados de rota. Visual dos estados vazios: static/style.css:299-302. */
-const emptyState = "flex max-w-[52ch] flex-col items-start gap-4 py-12 text-chumbo";
+export const emptyState =
+  "mx-auto flex max-w-[52ch] flex-col items-center gap-4 py-12 text-center text-chumbo";
 
 /** Estado vazio: ilustração + texto (static/style.css:299-302). */
 export function EmptyState({ children }: { children: ReactNode }) {

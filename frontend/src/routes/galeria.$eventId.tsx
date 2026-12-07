@@ -57,7 +57,13 @@ function Gallery() {
         <EmptyState>As fotos deste evento ainda não foram publicadas. Volte mais tarde.</EmptyState>
       )}
       {lightbox.match && (
-        <Lightbox key={lightbox.match.face_id} match={lightbox.match} onClose={lightbox.close} />
+        <Lightbox
+          match={lightbox.match}
+          prev={lightbox.prev}
+          next={lightbox.next}
+          onGo={lightbox.go}
+          onClose={lightbox.close}
+        />
       )}
     </section>
   );
