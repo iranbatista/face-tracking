@@ -480,6 +480,24 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "PhotoDeleteOut": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted",
+          "event_id"
+        ],
+        "title": "PhotoDeleteOut",
+        "type": "object"
+      },
       "PhotoOut": {
         "properties": {
           "error": {
@@ -1568,6 +1586,50 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/photos/{photo_id}": {
+      "delete": {
+        "operationId": "delete_photo_api_photos__photo_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Photo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoDeleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Photo",
+        "tags": [
+          "photos"
+        ]
       }
     },
     "/api/photos/{photo_id}/full": {

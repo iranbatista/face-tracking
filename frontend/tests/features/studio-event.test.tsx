@@ -365,3 +365,61 @@ test("andamento do envio não re-renderiza o resto da página", async () => {
   expect(await screen.findByText("Pronto")).toBeInTheDocument();
   expect(sheetRenders.n).toBe(before);
 });
+
+// ---- apagar uma foto ----
+test("apagar foto: confirma, some da folha e o foco vai para o título", async () => {
+  api();
+  let deleted: string | undefined;
+  server.use(
+    http.delete("*/api/photos/:id", ({ params }) => {
+      deleted = String(params.id);
+      return HttpResponse.json({ deleted: Number(params.id), event_id: 4 });
+    }),
+  );
+  await renderRoute("/estudio/4");
+  await userEvent.click(await screen.findByRole("button", { name: "Apagar a.jpg" }));
+  const dialog = screen.getByRole("dialog", { name: "Apagar foto?" });
+  expect(dialog).toHaveTextContent("a.jpg");
+  expect(dialog).toHaveTextContent("Os 3 rostos encontrados nela saem da busca.");
+  // a lista volta do servidor já sem a foto
+  server.use(http.get("*/api/events/:id/photos", () => HttpResponse.json([])));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Apagar foto" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(deleted).toBe("1");
+  expect(screen.queryByAltText("a.jpg")).not.toBeInTheDocument();
+  expect(await screen.findByText("Foto apagada")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Fotos do evento" })).toHaveFocus());
+});
+
+test("apagar foto: Cancelar não apaga e devolve o foco à lixeira", async () => {
+  api();
+  const del = vi.fn();
+  server.use(
+    http.delete("*/api/photos/:id", () => {
+      del();
+      return HttpResponse.json({});
+    }),
+  );
+  await renderRoute("/estudio/4");
+  const trash = await screen.findByRole("button", { name: "Apagar a.jpg" });
+  await userEvent.click(trash);
+  await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(del).not.toHaveBeenCalled();
+  expect(screen.getByAltText("a.jpg")).toBeInTheDocument();
+  await waitFor(() => expect(trash).toHaveFocus());
+});
+
+test("apagar foto: erro do servidor fica no diálogo", async () => {
+  api();
+  server.use(
+    http.delete("*/api/photos/:id", () =>
+      HttpResponse.json({ detail: "foto não encontrada" }, { status: 404 }),
+    ),
+  );
+  await renderRoute("/estudio/4");
+  await userEvent.click(await screen.findByRole("button", { name: "Apagar b.jpg" }));
+  await userEvent.click(screen.getByRole("button", { name: "Apagar foto" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("foto não encontrada");
+  expect(screen.getByRole("dialog", { name: "Apagar foto?" })).toBeInTheDocument();
+});

@@ -9,7 +9,7 @@ import logging
 import zipfile
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -100,6 +100,24 @@ def get_or_404(session: Session, photo_id: int) -> Photo:
     if p is None:
         raise NotFound("foto não encontrada")
     return p
+
+
+def delete_photo(session: Session, photo_id: int) -> dict:
+    """Apaga uma foto e os rostos dela (CASCADE). Não tem volta.
+
+    Os arquivos saem depois, numa tarefa do worker. Se a foto ainda estava na
+    fila ou sendo indexada, o worker não acha mais a linha e desiste.
+    """
+    p = get_or_404(session, photo_id)
+    event_id, key, sha = p.event_id, p.storage_key, p.sha256
+    session.execute(delete(Photo).where(Photo.id == photo_id))
+    session.commit()
+    try:
+        tasks.delete_photo_files.defer(key=key, sha=sha)
+    except Exception:
+        # A foto já foi apagada: falhar aqui viraria 500 para algo que deu certo.
+        log.warning("foto %s apagada; limpeza de arquivos não agendada", photo_id, exc_info=True)
+    return {"deleted": photo_id, "event_id": event_id}
 
 
 MEDIUM_SIDE = 1600
