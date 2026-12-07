@@ -5,7 +5,8 @@ type Item = { photo_id: number; face_id: number };
 
 /** Estado do visualizador na URL: `?foto=<photo_id>` (Galeria) ou `?rosto=<face_id>` (Calibração).
  *  Abrir empilha uma entrada no histórico, então o "voltar" do navegador fecha; fechar
- *  desfaz o push (se foi esta sessão que empilhou) ou só tira o parâmetro. */
+ *  desfaz o push (se foi esta sessão que empilhou) ou só tira o parâmetro. Passar para a
+ *  foto vizinha (`go`) troca o parâmetro sem empilhar: o "voltar" continua fechando. */
 export function useLightboxParam<T extends Item>(param: "foto" | "rosto", items: readonly T[] | undefined) {
   const navigate = useNavigate();
   const router = useRouter();
@@ -14,10 +15,13 @@ export function useLightboxParam<T extends Item>(param: "foto" | "rosto", items:
   const pushed = useRef(false);
   const closing = useRef(false); // duplo clique/toque não pode voltar duas vezes no histórico
 
-  const match = useMemo(() => {
-    if (id === undefined) return null;
-    return items?.find((it) => (param === "foto" ? it.photo_id : it.face_id) === id) ?? null;
+  const index = useMemo(() => {
+    if (id === undefined || !items) return -1;
+    return items.findIndex((it) => (param === "foto" ? it.photo_id : it.face_id) === id);
   }, [id, items, param]);
+  const match = (index >= 0 && items?.[index]) || null;
+  const prev = (index > 0 && items?.[index - 1]) || null;
+  const next = (index >= 0 && items?.[index + 1]) || null;
 
   const setParam = useCallback(
     (value: number | undefined, replace: boolean) =>
@@ -34,6 +38,11 @@ export function useLightboxParam<T extends Item>(param: "foto" | "rosto", items:
       pushed.current = true;
       void setParam(param === "foto" ? item.photo_id : item.face_id, false);
     },
+    [param, setParam],
+  );
+
+  const go = useCallback(
+    (item: T) => void setParam(param === "foto" ? item.photo_id : item.face_id, true),
     [param, setParam],
   );
 
@@ -56,5 +65,5 @@ export function useLightboxParam<T extends Item>(param: "foto" | "rosto", items:
     }
   }, [id, match, setParam]);
 
-  return { match, open, close };
+  return { match, prev, next, open, go, close };
 }

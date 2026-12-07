@@ -132,7 +132,13 @@ function Lab() {
         </div>
       )}
       {lightbox.match && (
-        <Lightbox key={lightbox.match.face_id} match={lightbox.match} onClose={lightbox.close} />
+        <Lightbox
+          match={lightbox.match}
+          prev={lightbox.prev}
+          next={lightbox.next}
+          onGo={lightbox.go}
+          onClose={lightbox.close}
+        />
       )}
     </section>
   );
